@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>استعلام مخزون SN301</title>
+<script src="xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-light: #2563eb;
+    --secondary: #0f766e;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --success: #16a34a;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+  }
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    padding-bottom: 60px;
+    overflow-x: hidden;
+  }
+
+  /* Mobile Sticky Top Header + Fixed Search Bar */
+  .top-bar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 10px 12px 11px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  }
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 9px;
+  }
+  .app-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .wh-pill {
+    background: #38bdf8;
+    color: #0f172a;
+    padding: 1px 7px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .header-btns {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .upload-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    color: #fff;
+  }
+  .btn-master { background: #0284c7; }
+  .btn-daily { background: #16a34a; }
+  .btn-json { background: #7c3aed; }
+  input[type="file"] { display: none; }
+
+  /* Top Search Box */
+  .search-box-wrap {
+    position: relative;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .search-input {
+    width: 100%;
+    padding: 10px 13px;
+    border-radius: 10px;
+    border: 2px solid #38bdf8;
+    font-size: 15px;
+    font-weight: 700;
+    background: #fff;
+    color: var(--text);
+    outline: none;
+  }
+  .search-input:focus {
+    border-color: #facc15;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.25);
+  }
+  .clear-btn {
+    background: #ef4444;
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-weight: 800;
+    font-size: 13.5px;
+    cursor: pointer;
+    display: none;
+    white-space: nowrap;
+  }
+  .clear-btn.visible {
+    display: inline-block;
+  }
+
+  /* Meta Info Strip */
+  .meta-strip {
+    background: #e2e8f0;
+    padding: 6px 13px;
+    font-size: 11px;
+    color: #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-weight: 700;
+  }
+
+  /* Reminder Strip for Next Day */
+  .reminder-bar {
+    margin: 10px 12px 0;
+    background: #fef3c7;
+    border: 1.5px solid #f59e0b;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: none;
+  }
+  .reminder-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    color: #92400e;
+    font-size: 13px;
+  }
+  .reminder-list {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .reminder-item {
+    background: #fff;
+    border-radius: 7px;
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    border: 1px solid #fde68a;
+  }
+
+  /* Container & Cards with Fluid Scroll-Focus Scale Animation */
+  .container { padding: 10px 12px; max-width: 720px; margin: 0 auto; }
+  .results-count {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .part-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 13px;
+    margin-bottom: 8px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    border: 1px solid var(--border);
+    transform: translate3d(0, 0, 0) scale(0.88);
+    opacity: 0.78;
+    transform-origin: center top;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.14s ease-out,
+                box-shadow 0.2s ease;
+    will-change: transform, opacity;
+  }
+  .part-card.is-focused {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.14);
+    z-index: 2;
+  }
+  .part-card.alert-zero {
+    border: 2px solid var(--danger);
+    background: #fffafa;
+  }
+  .part-card.alert-safety {
+    border: 2px solid var(--warning);
+    background: #fffdf5;
+  }
+
+  /* Alert Banner inside Card */
+  .card-alert {
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-alert.zero { background: #fee2e2; color: #991b1b; }
+  .card-alert.safety { background: #fef3c7; color: #92400e; }
+
+  .codes-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .badge {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    font-family: monospace;
+  }
+  .badge-sap { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; font-size: 13.5px; }
+  .badge-full { background: #dbeafe; color: #1e40af; }
+  .badge-type { background: #dcfce7; color: #166534; }
+
+  .part-title-ar { font-size: 15px; font-weight: 800; color: var(--text); line-height: 1.4; margin: 2px 0; }
+  .part-title-en { font-size: 12px; color: var(--muted); line-height: 1.3; margin-bottom: 10px; }
+
+  /* 2-Column Mobile Metrics Grid */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .metric-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .metric-box small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .metric-box .val { font-size: 17px; font-weight: 800; margin-top: 2px; }
+  .qual-sub { font-size: 11px; color: #1e3a8a; font-weight: 700; margin-top: 3px; }
+
+  /* Warehouses Breakdown */
+  .wh-section {
+    background: #f1f5f9;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .wh-section-title { font-weight: 800; color: #334155; margin-bottom: 5px; font-size: 11.5px; }
+  .wh-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .wh-chip {
+    background: #fff;
+    border: 1px solid #93c5fd;
+    color: #1e3a8a;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 12px;
+  }
+  .wh-empty { color: var(--muted); font-size: 11.5px; }
+
+  /* Card Footer Actions */
+  .card-footer {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .footer-top-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .safety-note { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .card-actions-row {
+    display: flex;
+  }
+  .action-btn {
+    width: 100%;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    text-align: center;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+  }
+  .action-btn:active {
+    transform: scale(0.97);
+  }
+  .pin-btn {
+    background: #eff6ff;
+    color: var(--primary);
+    border: 1px solid #93c5fd;
+  }
+  .pin-btn.pinned {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #f59e0b;
+  }
+
+  .load-more-btn {
+    width: 100%;
+    padding: 11px;
+    background: var(--primary-light);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--muted);
+    background: #fff;
+    border-radius: 12px;
+    border: 1px dashed #cbd5e1;
+    margin-top: 10px;
+  }
+  .loader-box {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.7);
+    color: #fff;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 800;
+    z-index: 999;
+  }
+</style>
+</head>
+<body>
+
+<div class="loader-box" id="loaderBox">⏳ جاري التجهيز...</div>
+
+<div class="top-bar" id="topHeaderBar">
+  <div class="top-row">
+    <div class="app-title">
+      📱 استعلام <span class="wh-pill">SN301</span>
+    </div>
+    <div class="header-btns">
+      <label class="upload-btn btn-master" for="masterExcelInput" title="تحميل ملف الماستر الأساسي لقطع الغيار">📋 الماستر (.xlsx)</label>
+      <input type="file" id="masterExcelInput" accept="*/*" onchange="handleMasterExcel(event)">
+
+      <label class="upload-btn btn-daily" for="dailyStockInput" title="تحديث الأرصدة اليومية من ملف Excel">📅 الرصيد اليومي</label>
+      <input type="file" id="dailyStockInput" accept="*/*" onchange="handleDailyStockExcel(event)">
+
+      <label class="upload-btn btn-json" for="jsonFileInput" title="تحميل النسخة الشاملة من الكمبيوتر">💾 النسخة الشاملة</label>
+      <input type="file" id="jsonFileInput" accept="*/*" onchange="loadBackupFile(event)">
+    </div>
+  </div>
+
+  <!-- Fixed Top Search Bar -->
+  <div class="search-box-wrap">
+    <input type="text" id="mobileSearchInput" class="search-input"
+           placeholder="🔍 ابحث بالكود أو الاسم أو التسكين..."
+           oninput="onSearchInput()">
+    <button type="button" id="clearSearchBtn" class="clear-btn" onclick="clearSearchInput()" title="مسح البحث">✕ مسح</button>
+  </div>
+</div>
+
+<div class="meta-strip">
+  <span id="dbStatusText">⏳ بانتظار تحميل ملف الماستر</span>
+  <span id="dbDateText"></span>
+</div>
+
+<!-- Next-Day Reminder Box -->
+<div class="reminder-bar" id="reminderBar">
+  <div class="reminder-header">
+    <span>📌 قائمة التذكير لليوم التالي (<span id="reminderCount">0</span>)</span>
+    <button onclick="clearReminders()" style="background:none; border:none; color:#dc2626; font-weight:800; font-size:11.5px; cursor:pointer;">مسح الكل</button>
+  </div>
+  <div class="reminder-list" id="reminderList"></div>
+</div>
+
+<div class="container">
+  <div class="results-count" id="resultsHeader" style="display:none;">
+    <span id="resultsCountText"></span>
+    <span id="stockFilterToggle" style="color:var(--primary-light); cursor:pointer; text-decoration:underline;" onclick="toggleOnlyInStock()">عرض المتوفر برصيد فقط</span>
+  </div>
+  <div id="resultsContainer"></div>
+</div>
+
+<script>
+// ============================================================================
+// TOP SEARCH BAR CONTROLS
+// ============================================================================
+function onSearchInput() {
+  var inp = document.getElementById('mobileSearchInput');
+  var clearBtn = document.getElementById('clearSearchBtn');
+  if (inp.value.trim().length > 0) {
+    clearBtn.classList.add('visible');
+  } else {
+    clearBtn.classList.remove('visible');
+  }
+  resetLimit();
+  renderResults();
+}
+
+function clearSearchInput() {
+  var inp = document.getElementById('mobileSearchInput');
+  var clearBtn = document.getElementById('clearSearchBtn');
+  inp.value = '';
+  clearBtn.classList.remove('visible');
+  inp.focus();
+  resetLimit();
+  renderResults();
+}
+
+// ============================================================================
+// FLUID CONTINUOUS SCROLL-FOCUS SCALE ANIMATION FOR CARDS
+// ============================================================================
+var scrollRafPending = false;
+
+function updateFocusedCard() {
+  scrollRafPending = false;
+  var cards = document.querySelectorAll('#resultsContainer .part-card');
+  if (!cards.length) return;
+
+  var MIN_SCALE = 0.88;
+  var MAX_SCALE = 1.0;
+  var MIN_OPACITY = 0.78;
+  var MAX_OPACITY = 1.0;
+
+  if (cards.length === 1) {
+    cards[0].style.transform = 'translate3d(0, 0, 0) scale(1)';
+    cards[0].style.opacity = '1';
+    cards[0].classList.add('is-focused');
+    return;
+  }
+
+  var topBar = document.getElementById('topHeaderBar');
+  var headerBottom = topBar ? topBar.getBoundingClientRect().bottom : 100;
+  var viewportH = window.innerHeight || document.documentElement.clientHeight;
+  var atVeryTop = window.scrollY <= 14;
+
+  var firstRect = cards[0].getBoundingClientRect();
+  var focalY = atVeryTop
+    ? (firstRect.top + firstRect.height * 0.42)
+    : (headerBottom + Math.min(145, (viewportH - headerBottom) * 0.26));
+
+  var falloffDist = Math.max(220, (viewportH - headerBottom) * 0.46);
+
+  var bestIdx = 0;
+  var bestRatio = -1;
+
+  for (var i = 0; i < cards.length; i++) {
+    var rect = cards[i].getBoundingClientRect();
+    var ratio = 0;
+
+    if (atVeryTop && i === 0) {
+      ratio = 1;
+    } else {
+      var cardAnchorY = rect.top + rect.height * 0.42;
+      var dist = Math.abs(cardAnchorY - focalY);
+      var norm = Math.min(1, dist / falloffDist);
+      var eased = norm * norm * (3 - 2 * norm);
+      ratio = 1 - eased;
+    }
+
+    var scale = MIN_SCALE + (MAX_SCALE - MIN_SCALE) * ratio;
+    var opacity = MIN_OPACITY + (MAX_OPACITY - MIN_OPACITY) * ratio;
+
+    cards[i].style.transform = 'translate3d(0, 0, 0) scale(' + scale.toFixed(4) + ')';
+    cards[i].style.opacity = opacity.toFixed(3);
+
+    if (ratio > bestRatio) {
+      bestRatio = ratio;
+      bestIdx = i;
+    }
+  }
+
+  for (var j = 0; j < cards.length; j++) {
+    if (j === bestIdx) {
+      cards[j].classList.add('is-focused');
+    } else {
+      cards[j].classList.remove('is-focused');
+    }
+  }
+}
+
+function scheduleFocusUpdate() {
+  if (!scrollRafPending) {
+    scrollRafPending = true;
+    requestAnimationFrame(updateFocusedCard);
+  }
+}
+
+window.addEventListener('scroll', scheduleFocusUpdate, { passive: true });
+window.addEventListener('resize', scheduleFocusUpdate, { passive: true });
+
+// ============================================================================
+// SAFE STORAGE LAYER (INDEXED-DB WITH LOCALSTORAGE FALLBACK)
+// ============================================================================
+var DB_NAME = 'SN301_Mobile_Lookup_DB';
+var DB_VERSION = 1;
+var LS_FALLBACK_KEY = 'SN301_Mobile_Lookup_Fallback';
+var dbInstance = null;
+
+var mobileData = {
+  items: [],
+  hasMaster: false,
+  masterUpdatedAt: '',
+  exportedAt: '',
+  reminders: []
+};
+
+var renderLimit = 40;
+var onlyInStock = false;
+
+function showLoader(show, text) {
+  var box = document.getElementById('loaderBox');
+  box.textContent = text || '⏳ جاري تحديث البيانات...';
+  box.style.display = show ? 'flex' : 'none';
+}
+
+function openDB() {
+  return new Promise(function(resolve) {
+    if (!window.indexedDB) {
+      resolve(null);
+      return;
+    }
+    try {
+      var req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = function(e) {
+        var db = e.target.result;
+        if (!db.objectStoreNames.contains('mobileStore')) {
+          db.createObjectStore('mobileStore');
+        }
+      };
+      req.onsuccess = function(e) { dbInstance = e.target.result; resolve(dbInstance); };
+      req.onerror = function() { resolve(null); };
+    } catch (err) {
+      resolve(null);
+    }
+  });
+}
+
+async function saveMobileData() {
+  if (!dbInstance) await openDB();
+  if (dbInstance) {
+    return new Promise(function(resolve) {
+      try {
+        var tx = dbInstance.transaction('mobileStore', 'readwrite');
+        tx.objectStore('mobileStore').put(mobileData, 'lookupData');
+        tx.oncomplete = function() { resolve(); };
+        tx.onerror = function() {
+          try { localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(mobileData)); } catch (e) {}
+          resolve();
+        };
+      } catch (err) {
+        try { localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(mobileData)); } catch (e) {}
+        resolve();
+      }
+    });
+  } else {
+    try { localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(mobileData)); } catch (e) {}
+  }
+}
+
+async function loadMobileData() {
+  if (!dbInstance) await openDB();
+  if (dbInstance) {
+    return new Promise(function(resolve) {
+      try {
+        var tx = dbInstance.transaction('mobileStore', 'readonly');
+        var req = tx.objectStore('mobileStore').get('lookupData');
+        req.onsuccess = function() {
+          if (req.result) {
+            mobileData = Object.assign(mobileData, req.result);
+          } else {
+            try {
+              var raw = localStorage.getItem(LS_FALLBACK_KEY);
+              if (raw) mobileData = Object.assign(mobileData, JSON.parse(raw));
+            } catch (e) {}
+          }
+          if (!Array.isArray(mobileData.reminders)) mobileData.reminders = [];
+          if (mobileData.items.length > 0 && mobileData.hasMaster === undefined) {
+            mobileData.hasMaster = true;
+          }
+          resolve();
+        };
+        req.onerror = function() { resolve(); };
+      } catch (err) {
+        resolve();
+      }
+    });
+  } else {
+    try {
+      var raw = localStorage.getItem(LS_FALLBACK_KEY);
+      if (raw) mobileData = Object.assign(mobileData, JSON.parse(raw));
+    } catch (e) {}
+  }
+}
+
+function cleanStr(v) {
+  return (v === null || v === undefined) ? '' : String(v).replace(/\u00a0/g, ' ').trim();
+}
+function toNum(v) {
+  if (typeof v === 'number') return isNaN(v) ? 0 : v;
+  var cleaned = cleanStr(v).replace(/,/g, '');
+  var n = parseFloat(cleaned);
+  return isNaN(n) ? 0 : n;
+}
+
+function findRowKey(row, targetLowerNames) {
+  var keys = Object.keys(row);
+  for (var i = 0; i < targetLowerNames.length; i++) {
+    var t = targetLowerNames[i];
+    var found = keys.find(function(k) { return cleanStr(k).toLowerCase() === t; });
+    if (found) return found;
+  }
+  for (var j = 0; j < targetLowerNames.length; j++) {
+    var t2 = targetLowerNames[j];
+    var found2 = keys.find(function(k) { return cleanStr(k).toLowerCase().includes(t2); });
+    if (found2) return found2;
+  }
+  return null;
+}
+
+function detectQualityColumn(headers) {
+  if (!headers || !headers.length) return null;
+  var exact = headers.find(function(h) { return cleanStr(h).toLowerCase() === 'quality'; });
+  if (exact) return exact;
+  return headers.find(function(h) {
+    var low = cleanStr(h).toLowerCase();
+    return low.includes('quality') || low.includes('qual') || cleanStr(h).includes('جودة');
+  }) || null;
+}
+
+// ============================================================================
+// 0. LOAD MASTER SPARE PARTS EXCEL (.XLS / .XLSX)
+// ============================================================================
+function handleMasterExcel(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+
+  if (typeof XLSX === 'undefined') {
+    alert('⚠️ ملف المكتبة xlsx.full.min.js غير موجود بجوار التطبيق!');
+    event.target.value = '';
+    return;
+  }
+
+  showLoader(true, '⏳ جاري تحميل ملف الماستر...');
+  var reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      var data = new Uint8Array(e.target.result);
+      var workbook = XLSX.read(data, { type: 'array' });
+      var firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      var rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+      if (!rows.length) throw new Error('ملف الماستر فارغ!');
+
+      var existingMap = {};
+      mobileData.items.forEach(function(it) { existingMap[it.sapCode] = it; });
+
+      var masterMap = {};
+      rows.forEach(function(r) {
+        var sapKey = findRowKey(r, ['sap code', 'sapcode', 'sap']) || 'SAP Code';
+        var sap = cleanStr(r[sapKey]);
+        if (!sap) return;
+
+        var fullKey = findRowKey(r, ['full item code', 'item code']) || 'Full Item Code';
+        var shortKey = findRowKey(r, ['fik short description', 'short description', 'english description']) || 'Fik Short Description';
+        var arKey = findRowKey(r, ['fik summarized description', 'summarized description', 'arabic description', 'description', 'المسمى']) || 'Fik Summarized description';
+        var locKey = findRowKey(r, ['warehouse location code', 'location', 'bin', 'التسكين']) || 'Warehouse Location Code';
+        var uomKey = findRowKey(r, ['primary uom', 'uom', 'unit', 'الوحدة']) || 'Primary Uom';
+        var typeKey = findRowKey(r, ['item type code', 'item type', 'type', 'النوع']) || 'Item Type Code';
+        var safetyKey = findRowKey(r, ['safety stock', 'safety', 'min stock', 'reorder', 'حد الأمان']) || 'Safety Stock';
+
+        if (!masterMap[sap]) {
+          masterMap[sap] = {
+            sapCode: sap,
+            fullItemCode: '',
+            shortDesc: '',
+            arDesc: '',
+            itemType: '',
+            uom: '',
+            location: '',
+            safetyStock: 0
+          };
+        }
+
+        var m = masterMap[sap];
+        var fCode = cleanStr(r[fullKey]);
+        var sDesc = cleanStr(r[shortKey]);
+        var aDesc = cleanStr(r[arKey]);
+        var iType = cleanStr(r[typeKey]);
+        var uom = cleanStr(r[uomKey]);
+        var loc = cleanStr(r[locKey]);
+        var safety = toNum(r[safetyKey]);
+
+        if (fCode) m.fullItemCode = fCode;
+        if (sDesc) m.shortDesc = sDesc;
+        if (aDesc) m.arDesc = aDesc;
+        if (iType) m.itemType = iType;
+        if (uom) m.uom = uom;
+        if (loc) m.location = loc;
+        if (safety > 0) m.safetyStock = safety;
+      });
+
+      var allSaps = new Set([].concat(Object.keys(existingMap), Object.keys(masterMap)));
+      var mergedItems = [];
+
+      allSaps.forEach(function(sap) {
+        var m = masterMap[sap] || {};
+        var old = existingMap[sap] || {};
+
+        var qtySN301 = toNum(old.qtySN301);
+        var safetyStock = (m.safetyStock !== undefined && m.safetyStock > 0)
+          ? m.safetyStock
+          : toNum(old.safetyStock);
+        var totalOther = toNum(old.totalOther);
+
+        var alertType = 'ok';
+        if (qtySN301 === 0) alertType = 'zero';
+        else if (safetyStock > 0 && qtySN301 <= safetyStock) alertType = 'safety';
+
+        mergedItems.push({
+          sapCode: sap,
+          fullItemCode: m.fullItemCode || old.fullItemCode || '',
+          shortDesc: m.shortDesc || old.shortDesc || '',
+          arDesc: m.arDesc || old.arDesc || '',
+          itemType: m.itemType || old.itemType || '',
+          uom: m.uom || old.uom || 'PC',
+          location: m.location || old.location || '',
+          qtySN301: qtySN301,
+          snQualities: old.snQualities || {},
+          safetyStock: safetyStock,
+          otherWarehouses: old.otherWarehouses || {},
+          otherWhQualities: old.otherWhQualities || {},
+          totalOther: totalOther,
+          totalAll: qtySN301 + totalOther,
+          alertType: alertType
+        });
+      });
+
+      mobileData.items = mergedItems;
+      mobileData.hasMaster = true;
+      mobileData.masterUpdatedAt = new Date().toLocaleString('ar-EG');
+      if (!mobileData.exportedAt) {
+        mobileData.exportedAt = 'ماستر محمّل: ' + mobileData.masterUpdatedAt;
+      }
+
+      await saveMobileData();
+      updateMetaUI();
+      renderReminders();
+      renderResults();
+      alert('✅ تم تحميل ملف الماستر بنجاح!\n- إجمالي الأصناف في الماستر: ' + Object.keys(masterMap).length + ' صنف.\nيمكنك الآن رفع ملف "📅 الرصيد اليومي" لتحديث الأرصدة واستكمال البيانات.');
+    } catch (err) {
+      alert('❌ خطأ أثناء قراءة ملف الماستر: ' + err.message);
+    } finally {
+      showLoader(false);
+      event.target.value = '';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ============================================================================
+// 1. LOAD FULL BACKUP JSON
+// ============================================================================
+function loadBackupFile(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+
+  showLoader(true, '⏳ جاري تحميل النسخة الشاملة...');
+  var reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      var parsed = JSON.parse(e.target.result);
+      var state = (parsed && parsed.backupFormat === 'SN301_SpareParts_FullBackup' && parsed.state)
+        ? parsed.state
+        : (parsed && parsed.master && parsed.currStockSN301 ? parsed : null);
+
+      if (!state) {
+        throw new Error('الملف المختار ليس ملف نسخة احتياطية (.json) صحيح من النظام.');
+      }
+
+      var master = state.master || {};
+      var currSN301 = state.currStockSN301 || {};
+      var otherWh = state.otherWarehouses || {};
+      var allSaps = new Set([].concat(Object.keys(master), Object.keys(currSN301), Object.keys(otherWh)));
+
+      var compiledItems = [];
+      allSaps.forEach(function(sap) {
+        var m = master[sap] || {};
+        var sn = currSN301[sap] || { qty: 0, loc: '', qualities: {} };
+        var oth = otherWh[sap] || { warehouses: {}, whQualities: {}, totalOther: 0 };
+
+        var qtySN301 = toNum(sn.qty);
+        var safetyStock = toNum(m.safetyStock);
+        var totalOther = toNum(oth.totalOther);
+
+        var alertType = 'ok';
+        if (qtySN301 === 0) alertType = 'zero';
+        else if (safetyStock > 0 && qtySN301 <= safetyStock) alertType = 'safety';
+
+        compiledItems.push({
+          sapCode: sap,
+          fullItemCode: cleanStr(m.fullItemCode),
+          shortDesc: cleanStr(m.shortDesc),
+          arDesc: cleanStr(m.arDesc),
+          itemType: cleanStr(m.itemType || sn.itemType),
+          uom: cleanStr(m.uom || sn.uom || 'PC'),
+          location: cleanStr(sn.loc || m.location),
+          qtySN301: qtySN301,
+          snQualities: sn.qualities || {},
+          safetyStock: safetyStock,
+          otherWarehouses: oth.warehouses || {},
+          otherWhQualities: oth.whQualities || {},
+          totalOther: totalOther,
+          totalAll: qtySN301 + totalOther,
+          alertType: alertType
+        });
+      });
+
+      mobileData.items = compiledItems;
+      mobileData.hasMaster = true;
+      mobileData.masterUpdatedAt = parsed.exportedAtLocal || new Date().toLocaleString('ar-EG');
+      mobileData.exportedAt = 'نسخة شاملة: ' + mobileData.masterUpdatedAt;
+
+      await saveMobileData();
+      updateMetaUI();
+      renderReminders();
+      renderResults();
+      alert('✅ تم تحميل النسخة الشاملة والماستر بنجاح (' + compiledItems.length + ' صنف).\nيمكنك الآن رفع ملف "📅 الرصيد اليومي" لتحديث الأرصدة واستكمال الماستر تلقائياً.');
+    } catch (err) {
+      alert('❌ خطأ: ' + err.message);
+    } finally {
+      showLoader(false);
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+// ============================================================================
+// 2. FAST DAILY STOCK EXCEL UPDATE (.XLS / .XLSX)
+// ============================================================================
+function handleDailyStockExcel(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+
+  if (typeof XLSX === 'undefined') {
+    alert('⚠️ ملف المكتبة xlsx.full.min.js غير موجود بجوار التطبيق!');
+    event.target.value = '';
+    return;
+  }
+
+  if (!mobileData.hasMaster || !mobileData.items.length) {
+    var proceed = confirm(
+      '⚠️ تنبيه: لم يتم تحميل "ملف قطع الغيار الماستر" أو "النسخة الشاملة" بعد!\n\n' +
+      'يفضل تحميل الماستر أولاً حتى لا تفقد حدود الأمان (Safety Stock) والأصناف ذات الرصيد الصفري.\n\n' +
+      'اضغط (موافق / OK) إذا كنت تريد بناء الماستر من ملف الرصيد اليومي الحالي، أو (إلغاء / Cancel) لتحميل الماستر أولاً.'
+    );
+    if (!proceed) {
+      event.target.value = '';
+      return;
+    }
+  }
+
+  showLoader(true, '⏳ جاري تحديث الرصيد اليومي...');
+  var reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      var data = new Uint8Array(e.target.result);
+      var workbook = XLSX.read(data, { type: 'array' });
+      var firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      var rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+      if (!rows.length) throw new Error('الملف فارغ!');
+
+      var headers = Object.keys(rows[0]);
+      var qualityCol = detectQualityColumn(headers);
+
+      var newSN301 = {};
+      var newOther = {};
+      var sheetMeta = {};
+      var exactRowFingerprints = new Set();
+
+      rows.forEach(function(r) {
+        var sapKey = findRowKey(r, ['sap code', 'sapcode']) || 'SAP Code';
+        var sap = cleanStr(r[sapKey]);
+        if (!sap) return;
+
+        var rowFingerprint = JSON.stringify(r);
+        if (exactRowFingerprints.has(rowFingerprint)) return;
+        exactRowFingerprints.add(rowFingerprint);
+
+        var whKey = findRowKey(r, ['logical warehouse', 'warehouse']) || 'Logical warehouse';
+        var qtyKey = findRowKey(r, ['primary quantity', 'quantity', 'qty']) || 'Primary Quantity';
+        var fullKey = findRowKey(r, ['full item code']) || 'Full Item Code';
+        var shortKey = findRowKey(r, ['fik short description', 'short description']) || 'Fik Short Description';
+        var arKey = findRowKey(r, ['fik summarized description', 'summarized description']) || 'Fik Summarized description';
+        var locKey = findRowKey(r, ['warehouse location code', 'location']) || 'Warehouse Location Code';
+        var uomKey = findRowKey(r, ['primary uom', 'uom']) || 'Primary Uom';
+        var typeKey = findRowKey(r, ['item type code', 'item type']) || 'Item Type Code';
+
+        var wh = cleanStr(r[whKey]) || 'UNKNOWN';
+        var qty = toNum(r[qtyKey]);
+        var qualVal = qualityCol ? cleanStr(r[qualityCol]) : '';
+        var qualLabel = qualVal || 'بدون تصنيف Quality';
+
+        if (!sheetMeta[sap]) sheetMeta[sap] = {};
+        var fCode = cleanStr(r[fullKey]);
+        var sDesc = cleanStr(r[shortKey]);
+        var aDesc = cleanStr(r[arKey]);
+        var iType = cleanStr(r[typeKey]);
+        var uom = cleanStr(r[uomKey]);
+        var loc = cleanStr(r[locKey]);
+
+        if (fCode) sheetMeta[sap].fullItemCode = fCode;
+        if (sDesc) sheetMeta[sap].shortDesc = sDesc;
+        if (aDesc) sheetMeta[sap].arDesc = aDesc;
+        if (iType) sheetMeta[sap].itemType = iType;
+        if (uom) sheetMeta[sap].uom = uom;
+        if (loc) sheetMeta[sap].location = loc;
+
+        if (wh === 'SN301') {
+          if (!newSN301[sap]) newSN301[sap] = { qty: 0, loc: '', qualities: {} };
+          newSN301[sap].qty += qty;
+          newSN301[sap].qualities[qualLabel] = (newSN301[sap].qualities[qualLabel] || 0) + qty;
+          if (loc) newSN301[sap].loc = loc;
+        } else {
+          if (!newOther[sap]) newOther[sap] = { warehouses: {}, whQualities: {}, totalOther: 0 };
+          newOther[sap].warehouses[wh] = (newOther[sap].warehouses[wh] || 0) + qty;
+          if (!newOther[sap].whQualities[wh]) newOther[sap].whQualities[wh] = {};
+          newOther[sap].whQualities[wh][qualLabel] = (newOther[sap].whQualities[wh][qualLabel] || 0) + qty;
+          newOther[sap].totalOther += qty;
+        }
+      });
+
+      var existingMap = {};
+      mobileData.items.forEach(function(it) { existingMap[it.sapCode] = it; });
+
+      var allSaps = new Set([].concat(
+        Object.keys(existingMap),
+        Object.keys(sheetMeta),
+        Object.keys(newSN301),
+        Object.keys(newOther)
+      ));
+
+      var newAddedCount = 0;
+      var masterEnrichedCount = 0;
+      var updatedItems = [];
+
+      allSaps.forEach(function(sap) {
+        var old = existingMap[sap];
+        var meta = sheetMeta[sap] || {};
+        var sn = newSN301[sap] || { qty: 0, loc: '', qualities: {} };
+        var oth = newOther[sap] || { warehouses: {}, whQualities: {}, totalOther: 0 };
+
+        if (!old) {
+          newAddedCount++;
+        } else {
+          var hasUpdate =
+            (meta.fullItemCode && meta.fullItemCode !== old.fullItemCode) ||
+            (meta.shortDesc && meta.shortDesc !== old.shortDesc) ||
+            (meta.arDesc && meta.arDesc !== old.arDesc) ||
+            (meta.itemType && meta.itemType !== old.itemType) ||
+            (meta.uom && meta.uom !== old.uom) ||
+            ((sn.loc || meta.location) && (sn.loc || meta.location) !== old.location);
+          if (hasUpdate) masterEnrichedCount++;
+        }
+
+        var qtySN301 = toNum(sn.qty);
+        var safetyStock = old ? toNum(old.safetyStock) : 0;
+        var totalOther = toNum(oth.totalOther);
+
+        var alertType = 'ok';
+        if (qtySN301 === 0) alertType = 'zero';
+        else if (safetyStock > 0 && qtySN301 <= safetyStock) alertType = 'safety';
+
+        updatedItems.push({
+          sapCode: sap,
+          fullItemCode: meta.fullItemCode || (old && old.fullItemCode) || '',
+          shortDesc: meta.shortDesc || (old && old.shortDesc) || '',
+          arDesc: meta.arDesc || (old && old.arDesc) || '',
+          itemType: meta.itemType || (old && old.itemType) || '',
+          uom: meta.uom || (old && old.uom) || 'PC',
+          location: sn.loc || meta.location || (old && old.location) || '',
+          qtySN301: qtySN301,
+          snQualities: sn.qualities || {},
+          safetyStock: safetyStock,
+          otherWarehouses: oth.warehouses || {},
+          otherWhQualities: oth.whQualities || {},
+          totalOther: totalOther,
+          totalAll: qtySN301 + totalOther,
+          alertType: alertType
+        });
+      });
+
+      mobileData.items = updatedItems;
+      mobileData.hasMaster = true;
+      mobileData.exportedAt = 'رصيد يومي: ' + new Date().toLocaleString('ar-EG');
+
+      await saveMobileData();
+      updateMetaUI();
+      renderReminders();
+      renderResults();
+
+      var msg = '✅ تم تحديث الرصيد اليومي ودمجه مع الماستر بنجاح!\n' +
+                '- إجمالي أصناف الماستر الكلية: ' + updatedItems.length + ' صنف\n' +
+                '- أصناف SN301 برصيد موجب: ' + Object.keys(newSN301).length;
+      if (masterEnrichedCount > 0) msg += '\n- أصناف تم تحديث/استكمال بياناتها في الماستر: ' + masterEnrichedCount;
+      if (newAddedCount > 0) msg += '\n- أصناف جديدة أُضيفت للماستر: ' + newAddedCount;
+      alert(msg);
+    } catch (err) {
+      alert('❌ خطأ أثناء قراءة ملف الرصيد اليومي: ' + err.message);
+    } finally {
+      showLoader(false);
+      event.target.value = '';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ============================================================================
+// UI & SEARCH RENDERING
+// ============================================================================
+function updateMetaUI() {
+  var statusEl = document.getElementById('dbStatusText');
+  var dateEl = document.getElementById('dbDateText');
+  if (mobileData.items.length > 0) {
+    statusEl.textContent = '✅ الماستر جاهز (' + mobileData.items.length.toLocaleString() + ' صنف)';
+    dateEl.textContent = mobileData.exportedAt || '';
+  } else {
+    statusEl.textContent = '⚠️ ارفع ملف الماستر (.xlsx) أو النسخة الشاملة (.json) أولاً';
+    dateEl.textContent = '';
+  }
+}
+
+function resetLimit() { renderLimit = 40; }
+
+function toggleOnlyInStock() {
+  onlyInStock = !onlyInStock;
+  document.getElementById('stockFilterToggle').textContent = onlyInStock
+    ? 'عرض الكل (بما في ذلك الصفري)'
+    : 'عرض المتوفر برصيد فقط';
+  resetLimit();
+  renderResults();
+}
+
+function escapeAttr(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function renderResults() {
+  var q = cleanStr(document.getElementById('mobileSearchInput').value).toLowerCase();
+  var headerEl = document.getElementById('resultsHeader');
+  var container = document.getElementById('resultsContainer');
+
+  if (!mobileData.items.length) {
+    headerEl.style.display = 'none';
+    container.innerHTML =
+      '<div class="empty-state">' +
+        '<div style="font-size:32px; margin-bottom:8px;">📲</div>' +
+        '<strong>مرحباً بك في تطبيق استعلام المخزون</strong>' +
+        '<p style="font-size:13px; margin:8px 0 0; line-height:1.7;">' +
+          '1️⃣ لأول مرة: ارفع ملف <b>"📋 الماستر (.xlsx)"</b> أو <b>"💾 النسخة الشاملة (.json)"</b> لتثبيت قاعدة بيانات الأصناف.<br>' +
+          '2️⃣ يومياً: ارفع ملف <b>"📅 الرصيد اليومي"</b> لتحديث الكميات واستكمال أي بيانات جديدة تلقائياً.' +
+        '</p>' +
+      '</div>';
+    return;
+  }
+
+  if (!q) {
+    headerEl.style.display = 'none';
+    container.innerHTML =
+      '<div class="empty-state">' +
+        '<div style="font-size:28px; margin-bottom:6px;">🔍</div>' +
+        '<strong>ابحث عن أي قطعة غيار</strong>' +
+        '<p style="font-size:12.5px; margin:6px 0 0; line-height:1.6;">' +
+          'اكتب <b>SAP Code</b> أو <b>اسم القطعة</b> أو <b>رقم التسكين</b> في خانة البحث بالأعلى لعرض النتائج مرتبة من الأعلى كمية إلى الأقل.' +
+        '</p>' +
+      '</div>';
+    return;
+  }
+
+  var matched = mobileData.items.filter(function(it) {
+    return it.sapCode.toLowerCase().includes(q) ||
+      it.fullItemCode.toLowerCase().includes(q) ||
+      it.arDesc.toLowerCase().includes(q) ||
+      it.shortDesc.toLowerCase().includes(q) ||
+      it.itemType.toLowerCase().includes(q) ||
+      it.location.toLowerCase().includes(q);
+  });
+
+  if (onlyInStock) {
+    matched = matched.filter(function(it) { return it.totalAll > 0; });
+  }
+
+  matched.sort(function(a, b) {
+    if (b.qtySN301 !== a.qtySN301) return b.qtySN301 - a.qtySN301;
+    if (b.totalAll !== a.totalAll) return b.totalAll - a.totalAll;
+    return a.sapCode.localeCompare(b.sapCode);
+  });
+
+  headerEl.style.display = 'flex';
+  document.getElementById('resultsCountText').textContent = 'النتائج: ' + matched.length + ' صنف (مرتبة بالأعلى كمية)';
+
+  if (!matched.length) {
+    container.innerHTML = '<div class="empty-state" style="color:var(--danger);">لا توجد قطع غيار مطابقة لـ "' + q + '"</div>';
+    return;
+  }
+
+  var visible = matched.slice(0, renderLimit);
+  var pinnedSet = new Set(mobileData.reminders);
+
+  var html = visible.map(function(it, idx) {
+    var safeSap = escapeAttr(it.sapCode);
+
+    var isZero = it.qtySN301 === 0;
+    var isBelowSafety = !isZero && it.safetyStock > 0 && it.qtySN301 <= it.safetyStock;
+
+    var cardClass = 'part-card' + (idx === 0 ? ' is-focused' : '');
+    var alertHtml = '';
+
+    if (isZero) {
+      cardClass += ' alert-zero';
+      alertHtml = '<div class="card-alert zero">🚨 تنبيه: رصيد القطعة في مخزن SN301 يساوي صفر!</div>';
+    } else if (isBelowSafety) {
+      cardClass += ' alert-safety';
+      alertHtml = '<div class="card-alert safety">⚠️ تنبيه: رصيد القطعة منخفض ويحتاج متابعة</div>';
+    }
+
+    var qEntries = Object.entries(it.snQualities || {});
+    var qHtml = qEntries.length
+      ? '<div class="qual-sub">' + qEntries.map(function(pair) { return pair[0] + ': ' + pair[1]; }).join(' | ') + '</div>'
+      : '';
+
+    var otherEntries = Object.entries(it.otherWarehouses || {});
+    var otherHtml = otherEntries.length
+      ? '<div class="wh-tags">' + otherEntries.map(function(pair) {
+          var w = pair[0], qty = pair[1];
+          var wq = (it.otherWhQualities && it.otherWhQualities[w]) ? Object.entries(it.otherWhQualities[w]) : [];
+          var wqTxt = wq.length ? ' (' + wq.map(function(p) { return p[0] + ':' + p[1]; }).join(', ') + ')' : '';
+          return '<span class="wh-chip">' + w + ': ' + qty + wqTxt + '</span>';
+        }).join('') + '</div>'
+      : '<div class="wh-empty">لا يوجد رصيد في المخازن الأخرى</div>';
+
+    var isPinned = pinnedSet.has(it.sapCode);
+    var qtyColor = isZero ? 'var(--danger)' : (isBelowSafety ? 'var(--warning)' : 'var(--success)');
+
+    return '<div class="' + cardClass + '">' +
+        alertHtml +
+        '<div class="codes-row">' +
+          '<span class="badge badge-sap">SAP: ' + it.sapCode + '</span>' +
+          (it.fullItemCode ? '<span class="badge badge-full">' + it.fullItemCode + '</span>' : '') +
+          (it.itemType ? '<span class="badge badge-type">' + it.itemType + '</span>' : '') +
+        '</div>' +
+        '<div class="part-title-ar">' + (it.arDesc || it.shortDesc || 'بدون مسمى') + '</div>' +
+        (it.shortDesc && it.arDesc ? '<div class="part-title-en">' + it.shortDesc + '</div>' : '') +
+        '<div class="metrics-grid">' +
+          '<div class="metric-box">' +
+            '<small>الكمية في مخزن SN301</small>' +
+            '<div class="val" style="color:' + qtyColor + '">' +
+              it.qtySN301 + ' <span style="font-size:12px;">' + it.uom + '</span>' +
+            '</div>' +
+            qHtml +
+          '</div>' +
+          '<div class="metric-box">' +
+            '<small>التسكين (Location)</small>' +
+            '<div class="val" style="color:var(--primary); font-size:16px; font-family:monospace;">' +
+              (it.location || 'غير محدد') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="wh-section">' +
+          '<div class="wh-section-title">🏬 المخازن الأخرى (الإجمالي: ' + it.totalOther + ' ' + it.uom + '):</div>' +
+          otherHtml +
+        '</div>' +
+        '<div class="card-footer">' +
+          '<div class="footer-top-line">' +
+            '<span class="safety-note">الإجمالي بكل المخازن: <strong>' + it.totalAll + '</strong> ' + it.uom + '</span>' +
+          '</div>' +
+          '<div class="card-actions-row">' +
+            '<button type="button" class="action-btn pin-btn ' + (isPinned ? 'pinned' : '') + '" onclick="toggleReminder(\'' + safeSap + '\')">' +
+              (isPinned ? '📌 مُضافة للتذكير' : '📌 تذكير لليوم التالي') +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }).join('');
+
+  if (matched.length > visible.length) {
+    html += '<button type="button" class="load-more-btn" onclick="renderLimit += 40; renderResults()">⬇️ عرض المزيد (' + (matched.length - visible.length) + ' متبقي)</button>';
+  }
+
+  container.innerHTML = html;
+  scheduleFocusUpdate();
+}
+
+// ============================================================================
+// NEXT-DAY REMINDER LIST
+// ============================================================================
+async function toggleReminder(sap) {
+  var idx = mobileData.reminders.indexOf(sap);
+  if (idx >= 0) {
+    mobileData.reminders.splice(idx, 1);
+  } else {
+    mobileData.reminders.push(sap);
+  }
+  await saveMobileData();
+  renderReminders();
+  renderResults();
+}
+
+async function clearReminders() {
+  mobileData.reminders = [];
+  await saveMobileData();
+  renderReminders();
+  renderResults();
+}
+
+function renderReminders() {
+  var bar = document.getElementById('reminderBar');
+  var listEl = document.getElementById('reminderList');
+  var cntEl = document.getElementById('reminderCount');
+
+  if (!mobileData.reminders.length) {
+    bar.style.display = 'none';
+    return;
+  }
+
+  bar.style.display = 'block';
+  cntEl.textContent = mobileData.reminders.length;
+
+  var itemMap = {};
+  mobileData.items.forEach(function(x) { itemMap[x.sapCode] = x; });
+
+  listEl.innerHTML = mobileData.reminders.map(function(sap) {
+    var safeSap = escapeAttr(sap);
+    var it = itemMap[sap] || { sapCode: sap, arDesc: 'صنف محفوظ', qtySN301: '?' };
+    return '<div class="reminder-item">' +
+        '<div onclick="searchSpecificSap(\'' + safeSap + '\')" style="cursor:pointer; flex:1;">' +
+          '<strong style="color:var(--primary); font-family:monospace;">' + sap + '</strong> — ' + (it.arDesc || it.shortDesc) +
+          ' <span style="color:var(--danger); font-weight:800;">(رصيد: ' + it.qtySN301 + ')</span>' +
+        '</div>' +
+        '<button onclick="toggleReminder(\'' + safeSap + '\')" style="background:none; border:none; color:#dc2626; font-weight:800; cursor:pointer; padding:2px 6px;">✕</button>' +
+      '</div>';
+  }).join('');
+}
+
+function searchSpecificSap(sap) {
+  var inp = document.getElementById('mobileSearchInput');
+  inp.value = sap;
+  document.getElementById('clearSearchBtn').classList.add('visible');
+  onlyInStock = false;
+  resetLimit();
+  renderResults();
+}
+
+window.addEventListener('DOMContentLoaded', async function() {
+  await loadMobileData();
+  updateMetaUI();
+  renderReminders();
+  renderResults();
+});
+</script>
+</body>
+</html>
