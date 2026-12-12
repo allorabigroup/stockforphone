@@ -1,0 +1,11 @@
+{
+  "background_color": "#570000",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Stock(SN301)",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Stock(SN301)",
+  "start_url": "/",
+  "theme_color": "#ff3131"
+}
